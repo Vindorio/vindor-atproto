@@ -4,9 +4,12 @@
 //// `Envelope` and append it to the log. All interpretation happens in view
 //// builders, so views can be rebuilt by replaying the log from offset 0.
 
+import gleam/dict.{type Dict}
 import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode
 import gleam/json.{type Json}
+import gleam/list
+import gleam/string
 
 pub type Envelope {
   Envelope(
@@ -39,6 +42,20 @@ pub fn to_json(
     #("observed_at", json.string(observed_at)),
     #("payload", payload),
   ])
+}
+
+/// A CSV row as a JSON object payload: every non-empty column except those
+/// `drop` rejects, with keys sorted so identical rows encode identically.
+pub fn row_payload(
+  row: Dict(String, String),
+  drop drop: fn(String) -> Bool,
+) -> Json {
+  row
+  |> dict.filter(fn(key, _) { !drop(key) })
+  |> dict.to_list
+  |> list.sort(fn(a, b) { string.compare(a.0, b.0) })
+  |> list.map(fn(kv) { #(kv.0, json.string(kv.1)) })
+  |> json.object
 }
 
 pub fn decoder() -> decode.Decoder(Envelope) {

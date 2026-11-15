@@ -8,7 +8,6 @@
 
 import gleam/dict.{type Dict}
 import gleam/json
-import gleam/list
 import gleam/result
 import gleam/string
 import gsv
@@ -31,13 +30,7 @@ pub fn row_to_envelope(
   observed_at observed_at: String,
 ) -> Result(#(String, String), RowError) {
   use id <- result.try(row_id(row))
-  let payload =
-    row
-    |> dict.filter(fn(key, _) { !is_personal(key) })
-    |> dict.to_list
-    |> list.sort(fn(a, b) { string.compare(a.0, b.0) })
-    |> list.map(fn(kv) { #(kv.0, json.string(kv.1)) })
-    |> json.object
+  let payload = envelope.row_payload(row, drop: is_personal)
   let encoded =
     envelope.to_json(
       source: "usaspending",

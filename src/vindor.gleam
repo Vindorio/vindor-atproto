@@ -8,12 +8,14 @@ import gleam/int
 import gleam/io
 import gleam/list
 import gleam/option.{None, Some}
+import gleam/result
 import gleam/string
 import gleam/time/calendar
 import gleam/time/timestamp
 import simplifile
 import stratus
 import vindor/envelope
+import vindor/ingest/sam_opportunities
 import vindor/ingest/usaspending
 import vindor/jetstream
 import vindor/log
@@ -22,7 +24,16 @@ import vindor/views/who_subs
 pub fn main() -> Nil {
   case argv.load().arguments {
     ["fold-csv", path] -> fold_csv(path)
-    ["ingest-csv", path] -> ingest_csv(path)
+    ["ingest", "subawards", path] ->
+      ingest_csv(path, log.subaward_topic, fn(row, now) {
+        usaspending.row_to_envelope(row, observed_at: now)
+        |> result.replace_error(Nil)
+      })
+    ["ingest", "opportunities", path] ->
+      ingest_csv(path, log.opportunity_topic, fn(row, now) {
+        sam_opportunities.row_to_envelope(row, observed_at: now)
+        |> result.replace_error(Nil)
+      })
     ["replay-subawards"] -> replay_subawards()
     ["jetstream-probe", collection, limit] ->
       case int.parse(limit) {
@@ -31,7 +42,7 @@ pub fn main() -> Nil {
       }
     _ ->
       io.println(
-        "usage:\n  gleam run -- fold-csv <All_Contracts_Subawards_*.csv>\n  gleam run -- ingest-csv <All_Contracts_Subawards_*.csv>\n  gleam run -- replay-subawards\n  gleam run -- jetstream-probe <collection> <event-limit>",
+        "usage:\n  gleam run -- fold-csv <All_Contracts_Subawards_*.csv>\n  gleam run -- ingest subawards <All_Contracts_Subawards_*.csv>\n  gleam run -- ingest opportunities <ContractOpportunitiesFullCSV.utf8.csv>\n  gleam run -- replay-subawards\n  gleam run -- jetstream-probe <collection> <event-limit>",
       )
   }
 }
@@ -129,26 +140,35 @@ fn connect() -> log.Client {
   client
 }
 
-/// Append every row of a USAspending subaward CSV to `gov.subaward.v1`.
-/// Re-running appends duplicates; that's fine because views upsert by id.
-fn ingest_csv(path: String) -> Nil {
+/// Append every CSV row to `topic` as an envelope. Re-running appends
+/// duplicates; that's fine because views upsert by id.
+fn ingest_csv(
+  path: String,
+  topic: String,
+  to_envelope: fn(dict.Dict(String, String), String) ->
+    Result(#(String, String), Nil),
+) -> Nil {
   let assert Ok(csv) = simplifile.read(path)
   let assert Ok(rows) = usaspending.parse_csv(csv)
   let now = timestamp.to_rfc3339(timestamp.system_time(), calendar.utc_offset)
   let client = connect()
-  let produced =
-    list.fold(rows, 0, fn(count, row) {
-      case usaspending.row_to_envelope(row, observed_at: now) {
-        Error(_) -> count
+  let #(produced, rejected) =
+    list.fold(rows, #(0, 0), fn(acc, row) {
+      case to_envelope(row, now) {
+        Error(_) -> #(acc.0, acc.1 + 1)
         Ok(#(key, value)) -> {
-          let assert Ok(Nil) =
-            log.produce(client, log.subaward_topic, key, value)
-          count + 1
+          let assert Ok(Nil) = log.produce(client, topic, key, value)
+          #(acc.0 + 1, acc.1)
         }
       }
     })
   io.println(
-    int.to_string(produced) <> " envelopes appended to " <> log.subaward_topic,
+    int.to_string(produced)
+    <> " envelopes appended to "
+    <> topic
+    <> " ("
+    <> int.to_string(rejected)
+    <> " rows rejected)",
   )
 }
 

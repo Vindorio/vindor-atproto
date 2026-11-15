@@ -41,12 +41,18 @@ Toolchain is pinned in `mise.toml` (Gleam 1.18.1, Erlang/OTP 29.1.2, rebar3, cma
 mise install
 gleam test
 
-# dry-run the subaward fold on a USAspending bulk file
+# sample data (no API keys): one month of all-agency subawards + SAM.gov opportunities
+scripts/fetch-sample-data.sh
+
+# load it into Kafka, then replay the subaward topic from offset 0
+docker compose up -d
+gleam run -- ingest subawards data/subawards-2025-09/*.csv
+gleam run -- ingest opportunities data/opportunities.utf8.csv
+gleam run -- replay-subawards
+
+# dry-run the subaward fold on a file without Kafka
 gleam run -- fold-csv path/to/All_Contracts_Subawards_*.csv
 
 # check the Jetstream decoder against live traffic
 gleam run -- jetstream-probe app.bsky.feed.post 300
-
-# local stack
-docker compose up -d
 ```
