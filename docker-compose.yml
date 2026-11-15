@@ -1,0 +1,49 @@
+# Local dev stack: Redpanda (the canonical Kappa log) + Postgres (rebuildable views).
+services:
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v26.1.19
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://localhost:19092
+    ports:
+      - "19092:19092" # Kafka API for apps on the host
+      - "9644:9644"   # admin API
+    volumes:
+      - redpanda-data:/var/lib/redpanda/data
+    healthcheck:
+      test: ["CMD", "rpk", "cluster", "health", "--exit-when-healthy"]
+      interval: 5s
+      retries: 20
+
+  # Source topics are the system of record, so they keep data forever (retention.ms=-1).
+  topics:
+    image: docker.redpanda.com/redpandadata/redpanda:v26.1.19
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        for t in gov.subaward.v1 gov.opportunity.v1 gov.entity.v1 at.record.v1; do
+          rpk -X brokers=redpanda:9092 topic create "$$t" -p 3 -c retention.ms=-1 -c retention.bytes=-1 || true
+        done
+        rpk -X brokers=redpanda:9092 topic list
+
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: vindor
+      POSTGRES_PASSWORD: vindor
+      POSTGRES_DB: vindor
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql
+
+volumes:
+  redpanda-data:
+  pg-data:

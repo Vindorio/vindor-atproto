@@ -1,0 +1,15 @@
+{
+  "lexicon": 1,
+  "id": "io.vindor.teaming.defs",
+  "defs": {
+    "location": {
+      "type": "object",
+      "description": "Coarse location; never a street address.",
+      "properties": {
+        "state": { "type": "string", "minLength": 2, "maxLength": 2, "description": "USPS state code." },
+        "zip": { "type": "string", "minLength": 5, "maxLength": 5 },
+        "remote": { "type": "boolean" }
+      }
+    }
+  }
+}
