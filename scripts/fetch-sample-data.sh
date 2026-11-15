@@ -19,7 +19,7 @@ echo "downloading SAM.gov opportunities extract"
 curl -sfL 'https://sam.gov/api/prod/fileextractservices/v1/api/download/Contract%20Opportunities/datagov/ContractOpportunitiesFullCSV.csv?privacy=Public' \
   -o data/opportunities.cp1252.csv
 # SAM publishes this file in Windows-1252; Gleam needs UTF-8.
-iconv -f WINDOWS-1252 -t UTF-8 data/opportunities.cp1252.csv > data/opportunities.utf8.csv
+iconv -c -f WINDOWS-1252 -t UTF-8 data/opportunities.cp1252.csv > data/opportunities.utf8.csv
 rm data/opportunities.cp1252.csv
 
 until [ "$(curl -sf "$status_url" | jq -r .status)" = finished ]; do sleep 15; done
