@@ -36,7 +36,7 @@ pub fn main() -> Nil {
   }
 }
 
-/// Dry run of the subaward pipeline without Redpanda: CSV → envelope JSON →
+/// Dry run of the subaward pipeline without Kafka: CSV → envelope JSON →
 /// parse back → who_subs fold. Proves the envelope round-trips and the view
 /// handles real USAspending rows.
 fn fold_csv(path: String) -> Nil {

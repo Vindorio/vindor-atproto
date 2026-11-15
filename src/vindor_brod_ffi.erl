@@ -1,4 +1,4 @@
-%% Thin FFI over brod (Kafka client for the BEAM), used against Redpanda.
+%% Thin FFI over brod (Kafka client for the BEAM), used against Apache Kafka.
 %% Everything returned to Gleam is a plain tuple or binary; errors are
 %% stringified so the Gleam side stays simple.
 -module(vindor_brod_ffi).

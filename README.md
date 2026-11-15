@@ -5,7 +5,7 @@ An open teaming network for **first-time government contractors**: the people on
 Built on the [AT Protocol](https://atproto.com/articles/atproto-for-distsys-engineers) with a Kappa-style stream-processing backend:
 
 ```
-USAspending / SAM.gov / Jetstream ──► ingesters ──► Redpanda (canonical, retention = forever)
+USAspending / SAM.gov / Jetstream ──► ingesters ──► Kafka (canonical, retention = forever)
                                                        │ replayable consumers
                                                        ▼
                                           views in Postgres (rebuildable)
@@ -30,8 +30,8 @@ Background research: [`research/prior-art.md`](research/prior-art.md).
 | `src/vindor/teaming.gleam` | Validate-on-read decoders for our lexicons |
 | `src/vindor/views/who_subs.gleam` | Prime↔sub edges with data-quality flags |
 | `src/vindor/views/teaming_board.gleam` | Looking-for / interest / profile fold, with deletes and deactivations |
-| `src/vindor/log.gleam` + `src/vindor_brod_ffi.erl` | Redpanda client (brod) |
-| `docker-compose.yml` | Redpanda and Postgres for local dev |
+| `src/vindor/log.gleam` + `src/vindor_brod_ffi.erl` | Kafka client (brod) |
+| `docker-compose.yml` | Kafka (KRaft) and Postgres for local dev |
 
 ## Dev
 

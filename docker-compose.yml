@@ -1,37 +1,45 @@
-# Local dev stack: Redpanda (the canonical Kappa log) + Postgres (rebuildable views).
+# Local dev stack: Apache Kafka (the canonical Kappa log) + Postgres (rebuildable views).
 services:
-  redpanda:
-    image: docker.redpanda.com/redpandadata/redpanda:v26.1.19
-    command:
-      - redpanda
-      - start
-      - --mode=dev-container
-      - --smp=1
-      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
-      - --advertise-kafka-addr=internal://redpanda:9092,external://localhost:19092
+  kafka:
+    image: apache/kafka:4.4.0
+    environment:
+      # Single node acting as both broker and KRaft controller (no ZooKeeper).
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:19092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
     ports:
       - "19092:19092" # Kafka API for apps on the host
-      - "9644:9644"   # admin API
     volumes:
-      - redpanda-data:/var/lib/redpanda/data
+      - kafka-data:/var/lib/kafka/data
     healthcheck:
-      test: ["CMD", "rpk", "cluster", "health", "--exit-when-healthy"]
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null"]
       interval: 5s
-      retries: 20
+      retries: 30
 
   # Source topics are the system of record, so they keep data forever (retention.ms=-1).
   topics:
-    image: docker.redpanda.com/redpandadata/redpanda:v26.1.19
+    image: apache/kafka:4.4.0
     depends_on:
-      redpanda:
+      kafka:
         condition: service_healthy
     entrypoint: ["/bin/bash", "-c"]
     command:
       - |
         for t in gov.subaward.v1 gov.opportunity.v1 gov.entity.v1 at.record.v1; do
-          rpk -X brokers=redpanda:9092 topic create "$$t" -p 3 -c retention.ms=-1 -c retention.bytes=-1 || true
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists \
+            --topic "$$t" --partitions 3 --replication-factor 1 \
+            --config retention.ms=-1 --config retention.bytes=-1
         done
-        rpk -X brokers=redpanda:9092 topic list
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
 
   postgres:
     image: postgres:18.7-alpine
@@ -45,5 +53,5 @@ services:
       - pg-data:/var/lib/postgresql
 
 volumes:
-  redpanda-data:
+  kafka-data:
   pg-data:

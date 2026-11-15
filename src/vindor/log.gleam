@@ -1,4 +1,4 @@
-//// The Kappa log: Redpanda via brod.
+//// The Kappa log: Apache Kafka via brod.
 ////
 //// Source topics keep data forever (`retention.ms=-1`, see
 //// docker-compose.yml), so any view can be rebuilt by fetching every

@@ -1,4 +1,4 @@
-//// The single event shape written to every Redpanda topic.
+//// The single event shape written to every Kafka topic.
 ////
 //// Ingesters are deliberately dumb: they normalize a source record into an
 //// `Envelope` and append it to the log. All interpretation happens in view
