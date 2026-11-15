@@ -1,0 +1,27 @@
+{
+  "lexicon": 1,
+  "id": "io.vindor.teaming.getNotice",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "A SAM.gov notice with the teaming activity around it: posts, interest and teams forming.",
+      "parameters": {
+        "type": "params",
+        "required": ["notice"],
+        "properties": { "notice": { "type": "string", "description": "SAM.gov NoticeId." } }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["notice", "posts", "teams"],
+          "properties": {
+            "notice": { "type": "ref", "ref": "io.vindor.teaming.defs#notice" },
+            "posts": { "type": "array", "items": { "type": "string", "format": "at-uri" } },
+            "teams": { "type": "array", "items": { "type": "string", "format": "at-uri" } }
+          }
+        }
+      }
+    }
+  }
+}

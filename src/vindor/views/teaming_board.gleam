@@ -6,6 +6,7 @@
 //// commits are filtered by collection, deletes remove by at-uri, and
 //// creates/updates upsert by at-uri after validate-on-read.
 
+import gleam/list
 import gleam/option.{None, Some}
 import vindor/jetstream.{
   type Event, Account, Commit, Create, Delete, Identity, Update,
@@ -25,6 +26,13 @@ pub type Op {
     did: String,
     cid: String,
     record: teaming.Interest,
+  )
+  UpsertTeam(uri: String, did: String, cid: String, record: teaming.Team)
+  UpsertMembership(
+    uri: String,
+    did: String,
+    cid: String,
+    record: teaming.Membership,
   )
   /// Delete from whichever table holds this at-uri.
   DeleteRecord(uri: String, collection: String)
@@ -74,13 +82,21 @@ fn upsert(event: Event) -> Op {
             Ok(r) -> UpsertInterest(uri:, did:, cid:, record: r)
             Error(_) -> Ignore("invalid interest")
           }
+        c if c == teaming.nsid_team ->
+          case teaming.team(data) {
+            Ok(r) -> UpsertTeam(uri:, did:, cid:, record: r)
+            Error(_) -> Ignore("invalid team")
+          }
+        c if c == teaming.nsid_membership ->
+          case teaming.membership(data) {
+            Ok(r) -> UpsertMembership(uri:, did:, cid:, record: r)
+            Error(_) -> Ignore("invalid membership")
+          }
         _ -> Ignore("not our collection")
       }
   }
 }
 
 fn is_ours(collection: String) -> Bool {
-  collection == teaming.nsid_looking_for
-  || collection == teaming.nsid_profile
-  || collection == teaming.nsid_interest
+  list.contains(teaming.collections, collection)
 }

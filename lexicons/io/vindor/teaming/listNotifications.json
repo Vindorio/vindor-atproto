@@ -1,0 +1,36 @@
+{
+  "lexicon": 1,
+  "id": "io.vindor.teaming.listNotifications",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "Interest in the viewer's posts, team invitations, and confirmations. Requires auth (the viewer's DID).",
+      "parameters": {
+        "type": "params",
+        "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 50 } }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["notifications"],
+          "properties": {
+            "notifications": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["reason", "uri", "author", "indexedAt"],
+                "properties": {
+                  "reason": { "type": "string", "knownValues": ["interest", "teamInvite", "membershipConfirmed"] },
+                  "uri": { "type": "string", "format": "at-uri" },
+                  "author": { "type": "string", "format": "did" },
+                  "indexedAt": { "type": "string", "format": "datetime" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

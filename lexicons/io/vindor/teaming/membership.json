@@ -1,0 +1,19 @@
+{
+  "lexicon": 1,
+  "id": "io.vindor.teaming.membership",
+  "description": "The member's side of the handshake: 'I accept my place on this team.' Delete it to leave.",
+  "defs": {
+    "main": {
+      "type": "record",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["team", "createdAt"],
+        "properties": {
+          "team": { "type": "string", "format": "at-uri", "description": "at:// URI of an io.vindor.teaming.team record." },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}

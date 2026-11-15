@@ -1,0 +1,23 @@
+{
+  "lexicon": 1,
+  "id": "io.vindor.teaming.team",
+  "description": "A team, declared by its lead (the record's author). A listed member is only confirmed once their own io.vindor.teaming.membership record points back at this team.",
+  "defs": {
+    "main": {
+      "type": "record",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["name", "members", "status", "createdAt"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 640, "maxGraphemes": 64 },
+          "notice": { "type": "ref", "ref": "io.vindor.teaming.defs#noticeRef" },
+          "leadRole": { "type": "ref", "ref": "io.vindor.teaming.defs#role" },
+          "members": { "type": "array", "maxLength": 20, "items": { "type": "ref", "ref": "io.vindor.teaming.defs#teamMember" } },
+          "status": { "type": "string", "knownValues": ["forming", "submitted", "won", "lost", "disbanded"] },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}

@@ -1,7 +1,7 @@
 {
   "lexicon": 1,
   "id": "io.vindor.teaming.profile",
-  "description": "A contractor's (or would-be contractor's) teaming profile. Singleton record.",
+  "description": "A contractor's (or would-be contractor's) teaming profile.",
   "defs": {
     "main": {
       "type": "record",
@@ -11,29 +11,14 @@
         "required": ["name", "createdAt"],
         "properties": {
           "name": { "type": "string", "maxLength": 640, "maxGraphemes": 64 },
-          "summary": { "type": "string", "maxLength": 3000, "maxGraphemes": 1000 },
-          "naics": {
-            "type": "array",
-            "maxLength": 20,
-            "items": { "type": "string", "minLength": 2, "maxLength": 6 }
-          },
-          "certifications": {
-            "type": "array",
-            "maxLength": 20,
-            "items": {
-              "type": "string",
-              "knownValues": ["8a", "wosb", "edwosb", "sdvosb", "vosb", "hubzone", "sdb"]
-            }
-          },
+          "capabilities": { "type": "string", "maxLength": 3000, "maxGraphemes": 1000, "description": "What the company does, in plain words. Full-text searchable." },
+          "naics": { "type": "array", "maxLength": 20, "items": { "type": "string", "minLength": 2, "maxLength": 6 } },
+          "certifications": { "type": "array", "maxLength": 10, "items": { "type": "ref", "ref": "io.vindor.teaming.defs#certification" } },
+          "states": { "type": "array", "maxLength": 60, "items": { "type": "string", "minLength": 2, "maxLength": 2 }, "description": "USPS state codes where the company can perform." },
           "uei": { "type": "string", "minLength": 12, "maxLength": 12, "description": "SAM.gov Unique Entity ID, if registered." },
           "cage": { "type": "string", "minLength": 5, "maxLength": 5 },
-          "firstContract": { "type": "boolean", "description": "True if the author has not yet won a federal contract." },
-          "location": { "type": "ref", "ref": "io.vindor.teaming.defs#location" },
-          "links": {
-            "type": "array",
-            "maxLength": 10,
-            "items": { "type": "string", "format": "uri" }
-          },
+          "firstContract": { "type": "boolean", "description": "True if the company has not yet won a federal contract." },
+          "links": { "type": "array", "maxLength": 10, "items": { "type": "string", "format": "uri" } },
           "createdAt": { "type": "string", "format": "datetime" }
         }
       }

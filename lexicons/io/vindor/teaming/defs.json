@@ -2,13 +2,61 @@
   "lexicon": 1,
   "id": "io.vindor.teaming.defs",
   "defs": {
-    "location": {
+    "role": {
+      "type": "string",
+      "description": "A position on a team.",
+      "knownValues": ["prime", "sub", "partner", "mentor", "protege"]
+    },
+    "certification": {
+      "type": "string",
+      "description": "A small-business status the company holds. Compared against SAM.gov notice set-aside codes (e.g. WOSB notices accept wosb or edwosb).",
+      "knownValues": ["small", "8a", "wosb", "edwosb", "sdvosb", "vosb", "hubzone", "indian", "sdb"]
+    },
+    "noticeRef": {
       "type": "object",
-      "description": "Coarse location; never a street address.",
+      "description": "A SAM.gov contract opportunity.",
+      "required": ["noticeId"],
       "properties": {
-        "state": { "type": "string", "minLength": 2, "maxLength": 2, "description": "USPS state code." },
-        "zip": { "type": "string", "minLength": 5, "maxLength": 5 },
-        "remote": { "type": "boolean" }
+        "noticeId": { "type": "string", "maxLength": 64, "description": "SAM.gov NoticeId (32 hex chars), e.g. from sam.gov/opp/<noticeId>/view." },
+        "solicitationNumber": { "type": "string", "maxLength": 128 }
+      }
+    },
+    "teamMember": {
+      "type": "object",
+      "required": ["did", "role"],
+      "properties": {
+        "did": { "type": "string", "format": "did" },
+        "role": { "type": "ref", "ref": "#role" }
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "description": "A search result: a vindor member, or a company from public subaward data that subcontracts this kind of work.",
+      "required": ["kind", "name", "score", "reasons"],
+      "properties": {
+        "kind": { "type": "string", "knownValues": ["member", "prime"] },
+        "did": { "type": "string", "format": "did", "description": "Set when kind = member." },
+        "uei": { "type": "string", "description": "SAM.gov UEI, when known." },
+        "name": { "type": "string" },
+        "post": { "type": "string", "format": "at-uri", "description": "The lookingFor post that matched, if any." },
+        "score": { "type": "integer" },
+        "reasons": { "type": "array", "items": { "type": "string" }, "description": "Human-readable reasons this candidate matched." }
+      }
+    },
+    "notice": {
+      "type": "object",
+      "required": ["noticeId", "title", "type"],
+      "properties": {
+        "noticeId": { "type": "string" },
+        "title": { "type": "string" },
+        "type": { "type": "string" },
+        "solicitationNumber": { "type": "string" },
+        "agency": { "type": "string" },
+        "naics": { "type": "string" },
+        "setAside": { "type": "string", "description": "SAM.gov SetASideCode, e.g. SBA, WOSB, 8A." },
+        "state": { "type": "string", "description": "Place of performance state." },
+        "responseDeadline": { "type": "string" },
+        "link": { "type": "string", "format": "uri" }
       }
     }
   }

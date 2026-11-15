@@ -1,16 +1,17 @@
 {
   "lexicon": 1,
   "id": "io.vindor.teaming.interest",
-  "description": "'I'm in': the author is interested in teaming on someone's lookingFor post.",
+  "description": "'I'm in': the author raises a hand on someone's lookingFor post.",
   "defs": {
     "main": {
       "type": "record",
       "key": "tid",
       "record": {
         "type": "object",
-        "required": ["subject", "createdAt"],
+        "required": ["subject", "offering", "createdAt"],
         "properties": {
           "subject": { "type": "string", "format": "at-uri", "description": "at:// URI of an io.vindor.teaming.lookingFor record." },
+          "offering": { "type": "ref", "ref": "io.vindor.teaming.defs#role" },
           "note": { "type": "string", "maxLength": 3000, "maxGraphemes": 1000 },
           "createdAt": { "type": "string", "format": "datetime" }
         }

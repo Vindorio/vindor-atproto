@@ -1,32 +1,21 @@
 {
   "lexicon": 1,
   "id": "io.vindor.teaming.lookingFor",
-  "description": "A public 'looking for' post: someone seeking a prime, sub, partner or mentor to pursue government work. Holds only what the author typed; interest counts and matches are derived by AppViews.",
+  "description": "A public teaming post: 'I can be X, I'm looking for Y', optionally on a specific SAM.gov notice. Holds only what the author typed; matches and interest counts are derived by AppViews.",
   "defs": {
     "main": {
       "type": "record",
       "key": "tid",
       "record": {
         "type": "object",
-        "required": ["role", "summary", "createdAt"],
+        "required": ["offering", "seeking", "summary", "createdAt"],
         "properties": {
-          "role": {
-            "type": "string",
-            "description": "What the author is looking for.",
-            "knownValues": ["prime", "sub", "partner", "mentor"]
-          },
+          "offering": { "type": "ref", "ref": "io.vindor.teaming.defs#role", "description": "The role the author would take." },
+          "seeking": { "type": "ref", "ref": "io.vindor.teaming.defs#role", "description": "The role the author wants filled." },
+          "notice": { "type": "ref", "ref": "io.vindor.teaming.defs#noticeRef" },
           "summary": { "type": "string", "maxLength": 3000, "maxGraphemes": 1000 },
-          "naics": {
-            "type": "array",
-            "maxLength": 20,
-            "items": { "type": "string", "minLength": 2, "maxLength": 6 }
-          },
-          "opportunity": {
-            "type": "string",
-            "format": "uri",
-            "description": "Optional link to a specific notice, e.g. a sam.gov/opp/... URL."
-          },
-          "location": { "type": "ref", "ref": "io.vindor.teaming.defs#location" },
+          "naics": { "type": "array", "maxLength": 20, "items": { "type": "string", "minLength": 2, "maxLength": 6 } },
+          "states": { "type": "array", "maxLength": 60, "items": { "type": "string", "minLength": 2, "maxLength": 2 } },
           "expiresAt": { "type": "string", "format": "datetime" },
           "createdAt": { "type": "string", "format": "datetime" }
         }

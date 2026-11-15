@@ -1,0 +1,34 @@
+{
+  "lexicon": 1,
+  "id": "io.vindor.teaming.searchPartners",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "Find people and companies to team with. Combines vindor members' posts and profiles with public subaward data. Every result explains why it matched.",
+      "parameters": {
+        "type": "params",
+        "properties": {
+          "notice": { "type": "string", "description": "SAM.gov NoticeId. Supplies NAICS, set-aside and state when those aren't given." },
+          "naics": { "type": "array", "items": { "type": "string" } },
+          "states": { "type": "array", "items": { "type": "string" } },
+          "seeking": { "type": "string", "description": "The role you want filled (prime, sub, partner, mentor, protege)." },
+          "certifications": { "type": "array", "items": { "type": "string" }, "description": "Your certifications; used to check set-aside eligibility." },
+          "q": { "type": "string", "description": "Free text matched against summaries and capabilities." },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 25 }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["members", "primes"],
+          "properties": {
+            "notice": { "type": "ref", "ref": "io.vindor.teaming.defs#notice" },
+            "members": { "type": "array", "items": { "type": "ref", "ref": "io.vindor.teaming.defs#candidate" } },
+            "primes": { "type": "array", "items": { "type": "ref", "ref": "io.vindor.teaming.defs#candidate" } }
+          }
+        }
+      }
+    }
+  }
+}
