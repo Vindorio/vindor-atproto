@@ -97,23 +97,27 @@ pub fn with_notice(query: Query, notice: Option(Notice)) -> Query {
 }
 
 pub fn score_member(query: Query, m: Member) -> Option(Scored(Member)) {
-  case is_expired(m.expires_at, query.now) {
-    True -> None
-    False -> {
-      let parts = [
-        same_notice(query, m),
+  let notice = same_notice(query, m)
+  let naics = naics_fit(query.naics, m.naics)
+  let text = text_fit(query.terms, m.text)
+  // Role, eligibility and location only boost a candidate that is relevant
+  // in the first place: same notice, overlapping NAICS, or a text match.
+  let relevant = notice.0 > 0 || naics.0 > 0 || text.0 > 0
+  case is_expired(m.expires_at, query.now), relevant {
+    True, _ | _, False -> None
+    False, True ->
+      finish(m, [
+        notice,
         role_fit(query, m),
-        naics_fit(query.naics, m.naics),
+        naics,
         set_aside_fit(query, m),
         state_fit(query.states, m.states),
-        text_fit(query.terms, m.text),
+        text,
         case m.first_contract {
           True -> #(0, ["also working toward a first contract"])
           False -> #(0, [])
         },
-      ]
-      finish(m, parts)
-    }
+      ])
   }
 }
 
@@ -127,7 +131,7 @@ pub fn score_prime(query: Query, p: Prime) -> Option(Scored(Prime)) {
       case naics_points {
         0 -> None
         _ -> {
-          let activity = #(int.min(15, p.subawards), [
+          let activity = #(int.min(10, p.subawards / 5), [
             "subcontracted "
             <> int.to_string(p.subawards)
             <> " time"
@@ -139,7 +143,7 @@ pub fn score_prime(query: Query, p: Prime) -> Option(Scored(Prime)) {
           ])
           let small = case p.small_subs {
             0 -> #(0, [])
-            n -> #(10, [
+            n -> #(int.min(20, 2 * n), [
               "subbed to "
               <> int.to_string(n)
               <> " small business"

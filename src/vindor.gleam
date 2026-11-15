@@ -12,14 +12,21 @@ import gleam/result
 import gleam/string
 import gleam/time/calendar
 import gleam/time/timestamp
+import mist
 import simplifile
 import stratus
+import vindor/api/router
+import vindor/consumer
+import vindor/db
 import vindor/envelope
 import vindor/ingest/sam_opportunities
 import vindor/ingest/usaspending
 import vindor/jetstream
 import vindor/log
+import vindor/store
 import vindor/views/who_subs
+import wisp
+import wisp/wisp_mist
 
 pub fn main() -> Nil {
   case argv.load().arguments {
@@ -35,6 +42,12 @@ pub fn main() -> Nil {
         |> result.replace_error(Nil)
       })
     ["replay-subawards"] -> replay_subawards()
+    ["seed", path] -> seed(path)
+    ["serve"] -> serve(8080)
+    ["consume"] -> consume(db.views, reset: False)
+    ["consume", view] -> consume([view], reset: False)
+    ["rebuild"] -> consume(db.views, reset: True)
+    ["rebuild", view] -> consume([view], reset: True)
     ["jetstream-probe", collection, limit] ->
       case int.parse(limit) {
         Ok(n) -> jetstream_probe(collection, n)
@@ -42,7 +55,7 @@ pub fn main() -> Nil {
       }
     _ ->
       io.println(
-        "usage:\n  gleam run -- fold-csv <All_Contracts_Subawards_*.csv>\n  gleam run -- ingest subawards <All_Contracts_Subawards_*.csv>\n  gleam run -- ingest opportunities <ContractOpportunitiesFullCSV.utf8.csv>\n  gleam run -- replay-subawards\n  gleam run -- jetstream-probe <collection> <event-limit>",
+        "usage:\n  gleam run -- fold-csv <All_Contracts_Subawards_*.csv>\n  gleam run -- ingest subawards <All_Contracts_Subawards_*.csv>\n  gleam run -- ingest opportunities <ContractOpportunitiesFullCSV.utf8.csv>\n  gleam run -- replay-subawards\n  gleam run -- seed seed/teaming.jsonl\n  gleam run -- serve   (XRPC on :8080)\n  gleam run -- consume [notices|subs|teaming]\n  gleam run -- rebuild [notices|subs|teaming]   (reset, then replay from offset 0)\n  gleam run -- jetstream-probe <collection> <event-limit>",
       )
   }
 }
@@ -226,4 +239,84 @@ fn replay_partition(
     True -> replay_partition(client, partition, next, acc)
     False -> acc
   }
+}
+
+/// Bring Postgres views up to date with the log. With `reset`, empty them
+/// first so they are rebuilt from offset 0 (the Kappa reprocessing path).
+fn consume(views: List(String), reset reset: Bool) -> Nil {
+  let assert Ok(pg) = db.connect()
+  let assert Ok(Nil) = db.migrate(pg)
+  let client = connect()
+  list.each(views, fn(view) {
+    let #(topic, apply) = case view {
+      "notices" -> #(log.opportunity_topic, store.apply_notice)
+      "subs" -> #(log.subaward_topic, store.apply_sub)
+      "teaming" -> #(log.record_topic, store.apply_teaming)
+      other -> panic as { "unknown view " <> other }
+    }
+    case reset {
+      True -> {
+        let assert Ok(Nil) = db.reset_view(pg, view)
+        Nil
+      }
+      False -> Nil
+    }
+    case consumer.catch_up(pg, client, view:, topic:, apply:) {
+      Ok(stats) ->
+        io.println(
+          view
+          <> ": "
+          <> int.to_string(stats.messages)
+          <> " messages from "
+          <> topic
+          <> case stats.undecodable {
+            0 -> ""
+            n -> " (" <> int.to_string(n) <> " undecodable)"
+          },
+        )
+      Error(e) -> io.println(view <> ": FAILED " <> e)
+    }
+  })
+}
+
+/// Append Jetstream-shaped events from a JSONL file to `at.record.v1`, as
+/// if they had arrived from the network. Used for synthetic demo data.
+fn seed(path: String) -> Nil {
+  let assert Ok(contents) = simplifile.read(path)
+  let now = timestamp.to_rfc3339(timestamp.system_time(), calendar.utc_offset)
+  let client = connect()
+  let lines =
+    string.split(contents, "\n")
+    |> list.filter(fn(line) { string.trim(line) != "" })
+  list.each(lines, fn(line) {
+    let assert Ok(event) = jetstream.parse(line)
+    let key = jetstream.key(event)
+    let value =
+      envelope.wrap_raw(
+        source: "seed",
+        kind: "jetstream",
+        id: key,
+        observed_at: now,
+        raw_payload: line,
+      )
+    let assert Ok(Nil) = log.produce(client, log.record_topic, key, value)
+  })
+  io.println(
+    int.to_string(list.length(lines))
+    <> " events appended to "
+    <> log.record_topic,
+  )
+}
+
+/// Serve the XRPC query endpoints over the Postgres views.
+fn serve(port: Int) -> Nil {
+  wisp.configure_logger()
+  let assert Ok(pg) = db.connect()
+  let assert Ok(_) =
+    wisp_mist.handler(router.handle(_, pg), wisp.random_string(64))
+    |> mist.new
+    |> mist.port(port)
+    |> mist.start
+  io.println("listening on http://localhost:" <> int.to_string(port))
+  process.sleep_forever()
 }

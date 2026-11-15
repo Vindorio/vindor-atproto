@@ -44,6 +44,29 @@ pub fn to_json(
   ])
 }
 
+/// Encode with a payload that is already a JSON string, e.g. a raw Jetstream
+/// event. The caller must have validated `raw_payload` as JSON (by parsing
+/// it); it is spliced in verbatim so nothing is lost in re-encoding.
+pub fn wrap_raw(
+  source source: String,
+  kind kind: String,
+  id id: String,
+  observed_at observed_at: String,
+  raw_payload raw_payload: String,
+) -> String {
+  "{\"source\":"
+  <> json.to_string(json.string(source))
+  <> ",\"kind\":"
+  <> json.to_string(json.string(kind))
+  <> ",\"id\":"
+  <> json.to_string(json.string(id))
+  <> ",\"observed_at\":"
+  <> json.to_string(json.string(observed_at))
+  <> ",\"payload\":"
+  <> raw_payload
+  <> "}"
+}
+
 /// A CSV row as a JSON object payload: every non-empty column except those
 /// `drop` rejects, with keys sorted so identical rows encode identically.
 pub fn row_payload(

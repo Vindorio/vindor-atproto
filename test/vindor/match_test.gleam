@@ -111,6 +111,19 @@ pub fn naics_tiers_test() {
   assert match.naics_fit(["541512", "561720"], ["561790", "561720"]).0 == 25
 }
 
+pub fn role_and_eligibility_alone_do_not_make_a_match_test() {
+  // An SDVOSB engineering firm in NY offering to prime is not a match for
+  // janitorial work just because it could prime the set-aside.
+  let unrelated =
+    Member(
+      ..member("prime", ["wosb"]),
+      naics: ["541330"],
+      states: ["NY"],
+      text: "energy controls engineering",
+    )
+  assert match.score_member(query("prime"), unrelated) == None
+}
+
 pub fn expired_posts_are_excluded_test() {
   let expired =
     Member(
