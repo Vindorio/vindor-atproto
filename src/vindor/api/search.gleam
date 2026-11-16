@@ -12,6 +12,7 @@ import gleam/string
 import gleam/time/calendar
 import gleam/time/timestamp
 import pog
+import vindor/api/notice_row
 import vindor/match.{type Member, type Prime, type Scored, Member, Prime}
 import vindor/views/notices.{type Notice}
 
@@ -76,37 +77,12 @@ pub fn get_notice(
   notice_id: String,
 ) -> Result(Option(Notice), pog.QueryError) {
   pog.query(
-    "select notice_id, title, type, solicitation_number, agency, naics,
-            set_aside, state, response_deadline, posted_date, link
-     from notices where notice_id = $1",
+    "select "
+    <> notice_row.columns("n", "n.description")
+    <> " from notices n where n.notice_id = $1",
   )
   |> pog.parameter(pog.text(notice_id))
-  |> pog.returning({
-    use notice_id <- decode.field(0, decode.string)
-    use title <- decode.field(1, decode.string)
-    use notice_type <- decode.field(2, decode.string)
-    use solicitation_number <- decode.field(3, decode.optional(decode.string))
-    use agency <- decode.field(4, decode.optional(decode.string))
-    use naics <- decode.field(5, decode.optional(decode.string))
-    use set_aside <- decode.field(6, decode.optional(decode.string))
-    use state <- decode.field(7, decode.optional(decode.string))
-    use response_deadline <- decode.field(8, decode.optional(decode.string))
-    use posted_date <- decode.field(9, decode.optional(decode.string))
-    use link <- decode.field(10, decode.optional(decode.string))
-    decode.success(notices.Notice(
-      notice_id:,
-      title:,
-      notice_type:,
-      solicitation_number:,
-      agency:,
-      naics:,
-      set_aside:,
-      state:,
-      response_deadline:,
-      posted_date:,
-      link:,
-    ))
-  })
+  |> pog.returning(notice_row.decoder(fn(notice, _) { decode.success(notice) }))
   |> pog.execute(db)
   |> result.map(fn(r) { list.first(r.rows) |> option.from_result })
 }
@@ -184,7 +160,7 @@ fn load_members(db: pog.Connection) -> Result(List(Member), pog.QueryError) {
 }
 
 /// Primes that subcontracted in the same 4-digit NAICS industry group.
-fn load_primes(
+pub fn load_primes(
   db: pog.Connection,
   naics: List(String),
 ) -> Result(List(Prime), pog.QueryError) {
@@ -260,10 +236,13 @@ pub fn notice_json(n: Notice) -> Json {
       ],
       opt("solicitationNumber", n.solicitation_number),
       opt("agency", n.agency),
+      opt("office", n.office),
       opt("naics", n.naics),
       opt("setAside", n.set_aside),
       opt("state", n.state),
+      opt("city", n.city),
       opt("responseDeadline", n.response_deadline),
+      opt("postedDate", n.posted_date),
       opt("link", n.link),
     ]),
   )

@@ -40,6 +40,27 @@ pub fn row_to_envelope(
   }
 }
 
+/// A notice that was in an earlier snapshot and is no longer in the extract:
+/// it was cancelled, or it closed and was archived. Same key as the notice,
+/// so it lands after the notice's last version on the same partition.
+pub fn gone_envelope(
+  id id: String,
+  observed_at observed_at: String,
+) -> #(String, String) {
+  let notice_id = string.replace(id, "sam-notice:", "")
+  #(
+    id,
+    envelope.to_json(
+      source: "sam",
+      kind: "opportunity_gone",
+      id:,
+      observed_at:,
+      payload: json.object([#("NoticeId", json.string(notice_id))]),
+    )
+      |> json.to_string,
+  )
+}
+
 /// Contracting-officer names, emails and phones stay out of the log; the
 /// notice's SAM.gov link (`Link` column) shows them to anyone who needs them.
 fn is_contact(column: String) -> Bool {

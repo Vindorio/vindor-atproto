@@ -1,0 +1,6 @@
+# Caddy gets and renews the HTTPS certificate by itself once the domain
+# points at this server.
+{$VINDOR_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:8080
+}

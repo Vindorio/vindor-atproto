@@ -52,10 +52,13 @@
         "type": { "type": "string" },
         "solicitationNumber": { "type": "string" },
         "agency": { "type": "string" },
+        "office": { "type": "string", "description": "The buying office." },
         "naics": { "type": "string" },
         "setAside": { "type": "string", "description": "SAM.gov SetASideCode, e.g. SBA, WOSB, 8A." },
         "state": { "type": "string", "description": "Place of performance state." },
+        "city": { "type": "string", "description": "Place of performance city." },
         "responseDeadline": { "type": "string" },
+        "postedDate": { "type": "string" },
         "link": { "type": "string", "format": "uri" }
       }
     }

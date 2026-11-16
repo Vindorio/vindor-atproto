@@ -22,31 +22,66 @@ pub fn apply_notice(
 ) -> Result(Nil, pog.QueryError) {
   case notices.fold(env) {
     notices.Skip(_) -> Ok(Nil)
+    notices.RetireNotice(notice_id) ->
+      db.exec(tx, "update notices set active = false where notice_id = $1", [
+        pog.text(notice_id),
+      ])
     notices.UpsertNotice(n) ->
       db.exec(
         tx,
         "insert into notices (notice_id, title, type, solicitation_number,
-           agency, naics, set_aside, state, response_deadline, posted_date, link)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+           agency, office, naics, psc, set_aside, state, city,
+           response_deadline, posted_date, link, description, award_amount,
+           awardee, award_date, award_number, text_length, past_performance,
+           lowest_price, simplified, site_visit, brand_name, sole_source)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
+           $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)
          on conflict (notice_id) do update set
            title = excluded.title, type = excluded.type,
            solicitation_number = excluded.solicitation_number,
-           agency = excluded.agency, naics = excluded.naics,
+           agency = excluded.agency, office = excluded.office,
+           naics = excluded.naics, psc = excluded.psc,
            set_aside = excluded.set_aside, state = excluded.state,
+           city = excluded.city,
            response_deadline = excluded.response_deadline,
-           posted_date = excluded.posted_date, link = excluded.link",
+           posted_date = excluded.posted_date, link = excluded.link,
+           description = excluded.description,
+           award_amount = excluded.award_amount, awardee = excluded.awardee,
+           award_date = excluded.award_date,
+           award_number = excluded.award_number,
+           text_length = excluded.text_length,
+           past_performance = excluded.past_performance,
+           lowest_price = excluded.lowest_price,
+           simplified = excluded.simplified,
+           site_visit = excluded.site_visit, brand_name = excluded.brand_name,
+           sole_source = excluded.sole_source, active = true",
         [
           pog.text(n.notice_id),
           pog.text(n.title),
           pog.text(n.notice_type),
           opt_text(n.solicitation_number),
           opt_text(n.agency),
+          opt_text(n.office),
           opt_text(n.naics),
+          opt_text(n.psc),
           opt_text(n.set_aside),
           opt_text(n.state),
+          opt_text(n.city),
           opt_text(n.response_deadline),
           opt_text(n.posted_date),
           opt_text(n.link),
+          opt_text(n.description),
+          pog.nullable(pog.float, option.map(n.award, fn(a) { a.amount })),
+          opt_text(option.map(n.award, fn(a) { a.awardee })),
+          opt_text(option.then(n.award, fn(a) { a.date })),
+          opt_text(option.then(n.award, fn(a) { a.number })),
+          pog.int(n.signals.text_length),
+          pog.bool(n.signals.past_performance),
+          pog.bool(n.signals.lowest_price),
+          pog.bool(n.signals.simplified),
+          pog.bool(n.signals.site_visit),
+          pog.bool(n.signals.brand_name),
+          pog.bool(n.signals.sole_source),
         ],
       )
   }

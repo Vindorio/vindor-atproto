@@ -1,0 +1,187 @@
+{
+  "lexicon": 1,
+  "id": "io.vindor.breakin.findNotices",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "Open federal contract notices a company with no federal track record has a realistic shot at, ranked, each with the reasons. Public; no auth. Reasons describe what the notice says and are not a prediction of who will win.",
+      "parameters": {
+        "type": "params",
+        "properties": {
+          "q": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "What the company does, in plain words (e.g. \"office cleaning\"). Turned into NAICS industry codes; notices in those codes, and notices with every word in the title, are candidates. Required unless naics is given."
+          },
+          "naics": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 6
+            },
+            "maxLength": 10,
+            "description": "NAICS codes to include, matched on the 4-digit industry group."
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 2,
+            "description": "Two-letter state. Notices performed there rank higher; others are still returned."
+          },
+          "certifications": {
+            "type": "array",
+            "items": {
+              "type": "ref",
+              "ref": "io.vindor.teaming.defs#certification"
+            },
+            "maxLength": 10,
+            "description": "The searcher's certifications, compared with each notice's set-aside. Omit if unknown."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 25
+          }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": [
+            "terms",
+            "industries",
+            "notices"
+          ],
+          "properties": {
+            "terms": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The search words used, after dropping filler such as \"services\"."
+            },
+            "industries": {
+              "type": "array",
+              "items": {
+                "type": "ref",
+                "ref": "#industry"
+              },
+              "description": "The industries the words were taken to mean, from the Census NAICS index and from how open notices are titled. Every open notice in these codes is a candidate."
+            },
+            "notices": {
+              "type": "array",
+              "items": {
+                "type": "ref",
+                "ref": "#found"
+              }
+            }
+          }
+        }
+      }
+    },
+    "found": {
+      "type": "object",
+      "required": [
+        "notice",
+        "stage",
+        "score",
+        "reasons",
+        "cautions",
+        "needsPartner",
+        "teammates"
+      ],
+      "properties": {
+        "notice": {
+          "type": "ref",
+          "ref": "io.vindor.teaming.defs#notice"
+        },
+        "stage": {
+          "type": "string",
+          "knownValues": [
+            "bidNow",
+            "upcoming"
+          ],
+          "description": "bidNow: offers are being accepted. upcoming: sources sought or presolicitation; the agency is still planning."
+        },
+        "score": {
+          "type": "integer"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Why this suits a first-time bidder."
+        },
+        "cautions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "What could get in the way."
+        },
+        "needsPartner": {
+          "type": "array",
+          "items": {
+            "type": "ref",
+            "ref": "io.vindor.teaming.defs#certification"
+          },
+          "description": "Certifications a partner would need to lead the bid when the searcher can't. Empty when the searcher can lead."
+        },
+        "daysLeft": {
+          "type": "integer",
+          "description": "Whole days until the response deadline."
+        },
+        "prices": {
+          "type": "ref",
+          "ref": "#priceSummary"
+        },
+        "teammates": {
+          "type": "integer",
+          "description": "Members with an open lookingFor post on this notice."
+        }
+      }
+    },
+    "priceSummary": {
+      "type": "object",
+      "description": "Published award amounts for recent awards in the same NAICS code, in whole US dollars. Amounts under $1,000 or over $1B are excluded. With ten or more awards, low and high are the 10th and 90th percentile.",
+      "required": [
+        "count",
+        "low",
+        "median",
+        "high"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "low": {
+          "type": "integer"
+        },
+        "median": {
+          "type": "integer"
+        },
+        "high": {
+          "type": "integer"
+        }
+      }
+    },
+    "industry": {
+      "type": "object",
+      "required": [
+        "code",
+        "title"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "NAICS 2022 code."
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

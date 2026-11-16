@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--meta-->
+<title>vindor: find a government contract you can win first</title>
+<meta name="description" content="Type what you do. See today's open federal contracts a first-time contractor has a real shot at, why, and who you could team with.">
+<meta property="og:title" content="Find a government contract you can win first">
+<meta property="og:description" content="Today's open federal contracts a first-time contractor has a real shot at, and why.">
+<!--/meta-->
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="site">
+  <a class="wordmark" href="/">vindor</a>
+</header>
+<main>
+  <h1>Find a government contract you can win first.</h1>
+  <p class="lede">Type what you do. We read today's open federal contracts and show the ones a company with no track record has a real shot at, and say why.</p>
+
+  <form class="finder card" id="finder">
+    <div class="row">
+      <label class="field">What do you do?
+        <input type="text" id="q" name="q" placeholder="janitorial, landscaping, hvac, painting…" autocomplete="off" required>
+      </label>
+      <label class="field">Where?
+        <select id="state" name="state"><option value="">Any state</option></select>
+      </label>
+    </div>
+    <fieldset>
+      <legend>Your business is… <span class="hint" style="font-weight:400">(pick any that apply)</span></legend>
+      <div class="chips" id="certs"></div>
+    </fieldset>
+    <div><button type="submit">Find contracts</button></div>
+  </form>
+
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+  <div id="results"></div>
+</main>
+<footer class="site">
+  Contract data: SAM.gov and USAspending.gov public files. Reasons describe what each notice says; they aren't a prediction of who will win. Always read the full notice before you bid.
+</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>

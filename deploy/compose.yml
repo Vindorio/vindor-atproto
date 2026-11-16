@@ -1,0 +1,101 @@
+# Production stack for one server: Kafka (the log), Postgres (the views),
+# the app, and Caddy in front for HTTPS. Only Caddy is reachable from outside.
+#
+#   cp deploy/.env.example deploy/.env    # then fill it in
+#   docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+services:
+  kafka:
+    image: apache/kafka:4.4.0
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null"]
+      interval: 5s
+      retries: 30
+
+  # The topics are the system of record: they keep data forever.
+  topics:
+    image: apache/kafka:4.4.0
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        for t in gov.subaward.v1 gov.opportunity.v1 gov.entity.v1 at.record.v1; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists \
+            --topic "$$t" --partitions 3 --replication-factor 1 \
+            --config retention.ms=-1 --config retention.bytes=-1
+        done
+
+  postgres:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: vindor
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      POSTGRES_DB: vindor
+    volumes:
+      - pg-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vindor"]
+      interval: 5s
+      retries: 30
+
+  app:
+    build:
+      context: ..
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      topics:
+        condition: service_completed_successfully
+    environment:
+      VINDOR_PUBLIC_URL: https://${VINDOR_DOMAIN:-find.vindor.io}
+      # Signs session cookies and seals stored tokens. Changing it signs
+      # everyone out.
+      VINDOR_SECRET_KEY: ${VINDOR_SECRET_KEY:?set VINDOR_SECRET_KEY in deploy/.env}
+      VINDOR_PG_HOST: postgres
+      VINDOR_PG_PASSWORD: ${POSTGRES_PASSWORD}
+      VINDOR_KAFKA_HOST: kafka
+      VINDOR_KAFKA_PORT: "9092"
+    volumes:
+      - app-data:/app/data
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      VINDOR_DOMAIN: ${VINDOR_DOMAIN:-find.vindor.io}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  kafka-data:
+  pg-data:
+  app-data:
+  caddy-data:
+  caddy-config:
