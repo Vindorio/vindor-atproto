@@ -4,7 +4,7 @@ The free finder is its own site on its own subdomain. `vindor.io` stays the paid
 
 One server runs everything: Kafka (the log), Postgres (the views), the app, and Caddy in front for HTTPS. Only Caddy is reachable from outside.
 
-Nothing here has been run on a real server yet. The image builds and the site has been exercised locally; the first deployment is the test of the rest.
+The live copy runs on Railway; see [`railway.md`](railway.md). This compose stack is the route for a plain Linux server.
 
 ## You need
 
