@@ -16,6 +16,9 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      # The image defaults to /tmp/kraft-combined-logs, which is lost with the
+      # container. Keep the log on the volume: it is the system of record.
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
     ports:
       - "19092:19092" # Kafka API for apps on the host
     volumes:
